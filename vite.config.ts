@@ -361,6 +361,7 @@ function flowlensServerPlugin(serverGeminiKey: string, serverGeminiModel: string
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    base: './',
     plugins: [
       react(),
       flowlensServerPlugin(env.GEMINI_API_KEY || '', env.GEMINI_MODEL || 'gemini-flash-latest'),

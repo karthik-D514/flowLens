@@ -56,6 +56,29 @@ describe('Heap-Aware Code Tracers', () => {
     expect(res.stdout).toContain('fib(5) = 5');
   });
 
+  it('traces Python Linked List, Binary Tree, Graph BFS, 2D DP, and Aliasing offline (GitHub Pages mode)', () => {
+    const ll = tracePythonLocal(CODE_PRESETS.find((p) => p.id === 'py-linked-list')!.code);
+    expect(ll.error).toBeUndefined();
+    expect(ll.stdout).toContain('Reversed head: 30 -> 20');
+
+    const tree = tracePythonLocal(CODE_PRESETS.find((p) => p.id === 'py-binary-tree')!.code);
+    expect(tree.error).toBeUndefined();
+    expect(tree.stdout).toContain('Tree sum: 59');
+
+    const bfs = tracePythonLocal(CODE_PRESETS.find((p) => p.id === 'py-graph-bfs')!.code);
+    expect(bfs.error).toBeUndefined();
+    expect(bfs.stdout).toContain("BFS order: ['A', 'B', 'C', 'D', 'E', 'F']");
+
+    const dp = tracePythonLocal(CODE_PRESETS.find((p) => p.id === 'py-dp-matrix')!.code);
+    expect(dp.error).toBeUndefined();
+    expect(dp.stdout).toContain('Paths to bottom-right: 10');
+
+    const alias = tracePythonLocal(CODE_PRESETS.find((p) => p.id === 'py-aliasing')!.code);
+    expect(alias.error).toBeUndefined();
+    expect(alias.stdout).toContain('a: [1, 2, 3, 99]');
+    expect(alias.stdout).toContain('c: [777, 2, 3]');
+  });
+
   it('traces Java Linked List Reversal with ListNode heap references', () => {
     const preset = CODE_PRESETS.find((p) => p.id === 'java-linked-list')!;
     const res = traceJava(preset.code);

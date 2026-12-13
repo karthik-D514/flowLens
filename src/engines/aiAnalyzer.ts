@@ -84,24 +84,33 @@ async function callGemini(
     return json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        ...(responseMimeType ? { responseMimeType } : {}),
-      },
-    }),
-  });
-  if (!resp.ok) {
-    const errBody = await resp.text();
-    throw new Error(`Gemini API error (${resp.status}): ${errBody.slice(0, 180)}`);
+  const candidateModels = Array.from(
+    new Set([model, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemma-4-26b-a4b-it'])
+  );
+  let lastStatus = 500;
+  let lastBody = '';
+  for (const candidate of candidateModels) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          ...(responseMimeType && !candidate.startsWith('gemma-') ? { responseMimeType } : {}),
+        },
+      }),
+    });
+    lastStatus = resp.status;
+    lastBody = await resp.text();
+    if (resp.ok) {
+      const json = JSON.parse(lastBody) as any;
+      return json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    }
+    if (resp.status !== 429 && resp.status !== 404) break;
   }
-  const json = (await resp.json()) as any;
-  return json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  throw new Error(`Gemini API error (${lastStatus}): ${lastBody.slice(0, 180)}`);
 }
 
 export async function analyzeDocWithAi(
